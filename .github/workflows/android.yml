@@ -1,0 +1,75 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install build tools
+        run: |
+          npm install --global typescript@6.0.3
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Check KidKit
+        run: |
+          npm run typecheck
+          npm run lint
+          npm test
+      - name: Build signed APK
+        env:
+          ANDROID_PLATFORM: android-36
+          KEYSTORE_BASE64: ${{ secrets.KIDKIT_KEYSTORE_BASE64 }}
+          LITTLE_TOOLBOX_KEY_ALIAS: ${{ secrets.KIDKIT_KEY_ALIAS }}
+          LITTLE_TOOLBOX_STORE_PASS: ${{ secrets.KIDKIT_STORE_PASS }}
+          LITTLE_TOOLBOX_KEY_PASS: ${{ secrets.KIDKIT_KEY_PASS }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            export LITTLE_TOOLBOX_KEYSTORE="$RUNNER_TEMP/kidkit.keystore"
+            (umask 077; printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$LITTLE_TOOLBOX_KEYSTORE")
+            trap 'rm -f "$LITTLE_TOOLBOX_KEYSTORE"' EXIT
+          else
+            unset LITTLE_TOOLBOX_KEY_ALIAS LITTLE_TOOLBOX_STORE_PASS LITTLE_TOOLBOX_KEY_PASS
+          fi
+          ./android/build-apk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KidKit-Android
+          path: android/out/KidKit.apk
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: KidKit-Android
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" KidKit.apk --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" KidKit.apk --verify-tag --generate-notes
+          fi

@@ -444,3 +444,15 @@ label.choice {position:relative;display:block;cursor:pointer}
 :root.dark[data-theme=amber] {--bg:#4e3e28;--paper:#5a492f;--nav:#54452d;--line:#8c7654;--primary:#735832;--green:#f5dc9b;--selected:#685538}
 :root[data-theme=rose] {--bg:#f5e4e6;--paper:#fcf0f2;--nav:#f8eaed;--line:#e4c4ca;--primary:#844f60;--green:#744458;--selected:#efd5df}
 :root.dark[data-theme=rose] {--bg:#50353e;--paper:#5e404a;--nav:#573c46;--line:#8a6574;--primary:#785060;--green:#f4cbd9;--selected:#6d4a57}
+
+.feel-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.feel-grid .task-card {min-height:clamp(96px,14svh,136px);font-size:.9rem;padding:10px 4px}
+.feeling-face {display:block;font-size:min(49vw,32svh,230px);line-height:1.3;margin-top:3svh}
+@keyframes feeling-zoom {
+  from {transform:scale(.3)}
+  75% {transform:scale(1.05)}
+  to {transform:scale(1)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not(.reduce) .feeling-face {animation:feeling-zoom .45s ease-out}
+}

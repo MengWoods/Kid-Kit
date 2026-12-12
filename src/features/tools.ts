@@ -1,5 +1,5 @@
 import {random, type Data} from '../core/model.js'
-import {button, choices as choiceField, escape} from '../core/ui.js'
+import {button, holdOutline, choices as choiceField, escape} from '../core/ui.js'
 import {configOf, type ToolId} from './registry.js'
 import {checkField, numberField} from './timers.js'
 
@@ -9,14 +9,27 @@ export const animals = ['🐸','🐻','🐰','🦋','🦩','🐢']
 export const moves = ['Jump like a frog','Walk like a bear','Hop like a rabbit','Fly like a butterfly','Stand like a flamingo','Stretch like a turtle']
 export const colors = ['🔴 Red','🟠 Orange','🟡 Yellow','🟢 Green','🔵 Blue','🟣 Purple']
 export const shapes = ['⚪ Circle','⬜ Square','🔺 Triangle','❤️ Heart','⭐ Star','🔶 Diamond']
-export const feelings = ['😊 Happy','😢 Sad','😠 Angry','😟 Worried','🤩 Excited','🥱 Tired','😌 Calm']
+export const feelings = [
+  {face:'😊',label:'happy',tone:'yellow',beat:.24,notes:[60,64,67,72,71,67,64,72]},
+  {face:'😢',label:'sad',tone:'blue',beat:.46,notes:[69,67,64,62,60,57]},
+  {face:'😭',label:'crying',tone:'lilac',beat:.41,notes:[76,74,71,69,74,72,69,64]},
+  {face:'😠',label:'angry',tone:'peach',beat:.21,notes:[50,50,53,50,48,48,51,48,50]},
+  {face:'😟',label:'worried',tone:'pink',beat:.29,notes:[64,65,64,62,64,65,64,60]},
+  {face:'😨',label:'scared',tone:'lilac',beat:.19,notes:[71,72,71,72,68,69,68,69,64]},
+  {face:'🤩',label:'excited',tone:'yellow',beat:.16,notes:[60,64,67,72,67,72,76,79,76,72,79,84]},
+  {face:'😲',label:'surprised',tone:'peach',beat:.22,notes:[60,60,67,79,76,72]},
+  {face:'🤪',label:'silly',tone:'mint',beat:.2,notes:[60,72,62,74,64,76,67,65,60]},
+  {face:'🥱',label:'tired',tone:'blue',beat:.52,notes:[67,64,65,62,60]},
+  {face:'😌',label:'calm',tone:'mint',beat:.48,notes:[60,67,69,67,64,60]},
+  {face:'🥰',label:'loved',tone:'pink',beat:.34,notes:[65,69,72,76,74,72,69,65]},
+]
 const storyParts = [['🦉 A curious owl','🐉 A little dragon','🐭 A brave mouse','🐙 A friendly octopus'],['🌲 A forest','🏝️ An island','🏰 A castle','🌖 The moon'],['🔑 A key','🧣 A scarf','🧺 A basket','🪁 A kite'],['🌧️ It starts to rain','💌 A letter arrives','🎵 Someone hears music','🌈 A rainbow appears']]
 export const makeStory = () => storyParts.map(random)
 const palette = ['#e9acc4','#ead18e','#a6cba8','#b9acdc','#a7c7df','#f3ba99','#a5d5cd']
 const select = (label:string,key:string,value:string,values:string[]) => choiceField(label,key,value,values.map(option=>[option,option]))
 export const getWheel = (data:Data) => data.wheels.find(w=>w.id===data.config.wheel?.wheel) ?? data.wheels[0]
 
-export function renderTool(id:ToolId,data:Data,t:(key:string)=>string,parent:boolean) {
+export function renderTool(id:ToolId,data:Data,t:(key:string)=>string,parent:boolean,configSound=true) {
   const config = configOf(id,data.config[id])
   const customization = (html:string) => parent ? `<details class="panel tool-options"><summary>Tool options</summary><div class="fields">${html}</div></details>` : ''
   switch (id) {
@@ -48,7 +61,17 @@ export function renderTool(id:ToolId,data:Data,t:(key:string)=>string,parent:boo
     }
     case 'movement': return `<div class="tool-play sage">${button(t('roll'),'move')}<div class="big-emoji" aria-hidden="true">${escape(runtime.prompt[0] ?? '🐸')}</div><p class="result" aria-live="polite">${escape(runtime.prompt[1] ?? 'Roll, then try the move!')}</p>${runtime.prompt[2] ? `<strong>${escape(runtime.prompt[2])}</strong>` : ''}</div>${customization(checkField('Suggest repetitions','config:repetitions',Boolean(config.repetitions)))}`
     case 'hunt': return `<div class="tool-play peach">${button(t('again'),'hunt')}<div class="big-emoji" aria-hidden="true">${escape(runtime.prompt[0]?.split(' ')[0] ?? '🔍')}</div><p class="result" aria-live="polite">${runtime.prompt[0] ? 'Find a '+escape(runtime.prompt[0].split(' ').slice(1).join(' ').toLowerCase()) : 'Look for something nearby.'}</p></div>${customization(select('Find','config:kind',String(config.kind),['both','colors','shapes']))}`
-    case 'feelings': return `<div class="feel-grid">${feelings.map((feeling,i)=>`<button class="task-card lilac" aria-pressed="${runtime.feeling===i}" data-action="feel:${i}"><span aria-hidden="true">${feeling.split(' ')[0]}</span><strong>${feeling.split(' ')[1]}</strong></button>`).join('')}</div><p role="status">${runtime.feeling>=0?'Thank you for sharing how you feel.':'How do you feel right now?'}</p>`
+    case 'feelings': {
+      const selected=feelings[runtime.feeling]
+      if(selected) return `<section class="tool-play ${selected.tone}">
+        <div role="status"><span class="feeling-face" aria-hidden="true">${selected.face}</span>
+        <h2 tabindex="-1">${escape(t(selected.label))}</h2></div>
+        <div class="controls centered">${button(t('pickAgain'),'feel-clear','primary hold-action')}
+        ${configSound ? button(t('hearAgain'),'feel-replay','secondary hold-action') : ''}</div></section>`
+      return `<p>${escape(t('feelPrompt'))}</p><div class="feel-grid">${feelings.map((item,i)=>
+        `<button class="task-card ${item.tone} hold-action" aria-describedby="hold-instructions" data-action="feel:${i}">
+          <span aria-hidden="true">${item.face}</span><strong>${escape(t(item.label))}</strong>${holdOutline}</button>`).join('')}</div>`
+    }
     case 'story': return `<div class="story-grid">${(runtime.prompt.length ? runtime.prompt : makeStory()).map((part,i)=>`<div class="task-card ${['sage','lilac','peach','blue'][i]}"><strong>${['Character','Place','Object','Event'][i]}</strong><span aria-hidden="true">${escape(part.split(' ')[0])}</span><p>${escape(part.split(' ').slice(1).join(' '))}</p></div>`).join('')}</div>${button(t('again'),'story')}`
     default: return ''
   }

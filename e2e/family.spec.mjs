@@ -155,3 +155,18 @@ test('a short tap keeps brushing open and a hold completes it and adds a puzzle 
   await confirmHold(page,done,()=>expect(page.getByRole('button',{name:'Brush teeth',exact:true})).toBeVisible())
   await expect(page.locator('.puzzle-piece.colored')).toHaveCount(0)
 })
+
+test('feelings require a hold and open a close-up with optional replay',async ({page})=>{
+  await page.goto('/#tool/feelings')
+  const crying=page.getByRole('button',{name:'Crying'})
+  await expect(page.locator('.feel-grid button.hold-action')).toHaveCount(12)
+  await crying.tap()
+  await expect(crying).toBeVisible()
+  await confirmHold(page,crying,()=>expect(page.locator('.feeling-face')).toHaveText('😭'))
+  await expect(page.getByRole('button',{name:'Play again'})).toBeVisible()
+  await confirmHold(page,page.getByRole('button',{name:'Choose another'}),()=>expect(crying).toBeFocused())
+  await page.evaluate(()=>localStorage.setItem('lt-sound','false'))
+  await page.reload()
+  await confirmHold(page,crying,()=>expect(page.locator('.feeling-face')).toBeVisible())
+  await expect(page.getByRole('button',{name:'Play again'})).toHaveCount(0)
+})

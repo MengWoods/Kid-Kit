@@ -1,14 +1,14 @@
 import {available, id, initialData, localDate, makeTask, random, sessionKey, type Routine, type Task} from './core/model.js'
 import {load, save, StorageConflict} from './core/storage.js'
 import {pause, remaining, resume, start} from './core/timer.js'
-import {celebratePuzzle, chime, prepareAudio, setAmbientSound, stopPuzzleMusic, toolSound} from './core/audio.js'
+import {celebratePuzzle, chime, playFeeling, prepareAudio, setAmbientSound, stopMusic, toolSound} from './core/audio.js'
 import {translate, type Language} from './core/i18n.js'
 import {button, choices, escape, holdOutline, icon} from './core/ui.js'
 import {childRoutine, editor, labelOf, routineCard, routineStats, taskArt} from './features/routines.js'
 import {pictureOptions} from './features/puzzle.js'
 import {configOf, registry, toolArt, toolInfo} from './features/registry.js'
 import {brushingDuration, checkField, numberField, timerMarkup, updateTimer, type TimerView} from './features/timers.js'
-import {animals, colors, getWheel, makeStory, moves, renderTool, runtime, shapes} from './features/tools.js'
+import {animals, colors, feelings, getWheel, makeStory, moves, renderTool, runtime, shapes} from './features/tools.js'
 
 const android = (window as Window & {
   LittleToolboxAndroid?: {setDarkMode?(enabled:boolean, background:string):void; brushHoldFeedback?():void}
@@ -28,7 +28,7 @@ let puzzleStarted: number|undefined
 
 function stopPuzzleCelebration() {
   puzzleStarted=undefined
-  stopPuzzleMusic()
+  stopMusic()
 }
 let reduced = readPref('motion') === 'true'
 let dark = readPref('dark') === 'true'
@@ -93,6 +93,7 @@ function navigate(next:string) {
   runtime.result=''
   runtime.spinning=false
   wheelToken++
+  if(runtime.feeling>=0) stopMusic()
   runtime.feeling=-1
   openDetails.clear()
   route=next
@@ -150,7 +151,7 @@ function toolPage() {
   return `${pageHead(t(tool.name),tool.id==='teeth'?t('parentBrush'):tool.description)}
   ${view?`<div class="tool-play ${tool.tone}">${tool.id==='hourglass'? `<div class="preset-row">${[30,60,120,180,300,600].map(seconds=>`<button class="secondary" aria-pressed="${seconds===view.seconds}" data-action="preset:${seconds}">${seconds<60?seconds+'s':seconds/60+'m'}</button>`).join('')}</div>`:''}
   ${timerMarkup(view,data.timers[view.key],t)}${tool.id==='teeth' ? brushCompletionButton(data.timers[view.key]?.status==='ready',Boolean(c.acknowledged && data.timers[view.key]?.status==='ready')) : ''}</div>${parent?`<details class="panel tool-options"><summary>Timer options</summary><div class="fields">${tool.id==='teeth'?brushingDuration('config:seconds',view.seconds):numberField('Duration (seconds)','config:seconds',view.seconds,1,86400)}${checkField('Sound reminders','config:reminder',Boolean(c.reminder))}${tool.id==='teeth'?checkField('Brushing guidance','config:guidance',Boolean(c.guidance)):checkField('Show numbers','config:numeric',Boolean(c.numeric))}</div></details>`:''}`
-  :renderTool(tool.id,data,t,parent)}`
+  :renderTool(tool.id,data,t,parent,sound)}`
 }
 function settings() {
   return `${pageHead(t('settings'),'Make KidKit work for your family.')}
@@ -442,7 +443,23 @@ function interact(action:string) {
       runtime.prompt=[random(kind==='colors'?colors:kind==='shapes'?shapes:[...colors,...shapes])]
       render();return
     }
-    case 'feel': runtime.feeling=Number(value);render();return
+    case 'feel':
+      runtime.feeling=Number(value)
+      render()
+      root.querySelector<HTMLElement>('.tool-play h2')?.focus()
+      playFeeling(sound,feelings[runtime.feeling])
+      return
+    case 'feel-replay':
+      playFeeling(sound,feelings[runtime.feeling])
+      return
+    case 'feel-clear': {
+      const previous=runtime.feeling
+      stopMusic()
+      runtime.feeling=-1
+      render()
+      root.querySelector<HTMLElement>(`[data-action="feel:${previous}"]`)?.focus()
+      return
+    }
     case 'story': runtime.prompt=makeStory();render();return
     case 'add-wheel': {
       if(!parent) return
@@ -645,8 +662,8 @@ root.addEventListener('keydown',event=>{
   if(control && [' ','Enter'].includes(event.key)) {event.preventDefault();if(!event.repeat) hold(control)}
 })
 window.addEventListener('keyup',event=>{if(!holdPointer && [' ','Enter'].includes(event.key)) stopHold()})
-window.addEventListener('popstate',()=>{stopPuzzleCelebration();route=location.hash.slice(1)||'home';runtime.auto=false;wheelToken++;runtime.spinning=false;runtime.prompt=[];runtime.result='';render()})
-document.addEventListener('visibilitychange',()=>{if(document.hidden) {stopHold();stopPuzzleMusic()}tick();syncAmbient();void syncWakeLock()})
+window.addEventListener('popstate',()=>{stopPuzzleCelebration();runtime.feeling=-1;route=location.hash.slice(1)||'home';runtime.auto=false;wheelToken++;runtime.spinning=false;runtime.prompt=[];runtime.result='';render()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden) {stopHold();stopMusic()}tick();syncAmbient();void syncWakeLock()})
 systemMotion.addEventListener('change',()=>document.documentElement.classList.toggle('reduce',motionOff()))
 let lastShake=0
 window.addEventListener('devicemotion',event=>{

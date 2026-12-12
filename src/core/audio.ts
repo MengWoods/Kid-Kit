@@ -66,26 +66,53 @@ export function chime(enabled:boolean,kind:'done'|'timer'|'sparkle'='done') {
   })
 }
 
-let puzzleMusic:GainNode|undefined
+let musicTrack:GainNode|undefined
 let musicRequest=0
 
-export function stopPuzzleMusic() {
+export function stopMusic() {
   musicRequest++
-  if(puzzleMusic && context) puzzleMusic.gain.setTargetAtTime(0,context.currentTime,.035)
-  puzzleMusic=undefined
+  if(musicTrack && context) musicTrack.gain.setTargetAtTime(0,context.currentTime,.035)
+  musicTrack=undefined
 }
 
-export function celebratePuzzle(enabled:boolean) {
-  stopPuzzleMusic()
+const pitch=(note:number)=>440*2**((note-69)/12)
+
+function playMusic(enabled:boolean,duration:number,schedule:(audio:AudioContext,track:GainNode,now:number)=>void) {
+  stopMusic()
   const request=musicRequest
   play(enabled,audio=>{
     if(request!==musicRequest) return
     const track=audio.createGain()
     track.connect(output)
-    puzzleMusic=track
+    musicTrack=track
 
-    const beat=.3125
     const now=audio.currentTime
+    schedule(audio,track,now)
+    const end=audio.createConstantSource()
+    end.connect(track)
+    end.offset.value=0
+    end.onended=()=>{
+      track.disconnect()
+      if(musicTrack===track) musicTrack=undefined
+    }
+    end.start(now)
+    end.stop(now+duration)
+  })
+}
+
+export function playFeeling(enabled:boolean,{notes,beat}:{notes:readonly number[],beat:number}) {
+  playMusic(enabled,beat*(notes.length+2),(audio,track,now)=>{
+    notes.forEach((note,i)=>{
+      const time=now+i*beat
+      tone(audio,time,pitch(note),beat*(i===notes.length-1?2.8:1.55),.055,track)
+      if(i%4===0) tone(audio,time,pitch(note-12),beat*3,.028,track)
+    })
+  })
+}
+
+export function celebratePuzzle(enabled:boolean) {
+  playMusic(enabled,10,(audio,track,now)=>{
+    const beat=.3125
     const melody=[
       [72,76,79,76,74,77,81,77],
       [76,79,84,79,77,76,74,72],
@@ -93,19 +120,8 @@ export function celebratePuzzle(enabled:boolean) {
       [81,79,77,74,76,79,84],
     ]
     const bass=[48,53,48,55,50,48,55,48]
-    const pitch=(note:number)=>440*2**((note-69)/12)
     melody.flat().forEach((note,i)=>tone(audio,now+i*beat,pitch(note),i===30?.58:.27,.055,track))
     bass.forEach((note,i)=>tone(audio,now+i*4*beat,pitch(note),.43,.04,track))
-
-    const end=audio.createConstantSource()
-    end.connect(track)
-    end.offset.value=0
-    end.onended=()=>{
-      track.disconnect()
-      if(puzzleMusic===track) puzzleMusic=undefined
-    }
-    end.start(now)
-    end.stop(now+10)
   })
 }
 

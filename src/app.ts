@@ -118,8 +118,10 @@ function timerView():TimerView|undefined {
   }
 }
 function toolsGrid(all = false) {
-  const tools=all ? registry : registry.slice(0,3)
-  return `<div class="tools-grid">${tools.map(tool=>`<button class="tool-card ${tool.tone} hold-action" aria-describedby="hold-instructions" data-action="route:tool/${tool.id}" title="${escape(tool.description)}">${toolArt(tool.id,tool.icon)}<strong>${escape(t(tool.name))}</strong>${holdOutline}</button>`).join('')}</div>`
+  const favorites=registry.filter(tool=>data.favorites.includes(tool.id))
+  const tools=all ? registry : favorites.length ? favorites : registry.slice(0,3)
+  return `<div class="tools-grid">${tools.map(tool=>`<div class="tool-slot"><button class="tool-card ${tool.tone} hold-action" aria-describedby="hold-instructions" data-action="route:tool/${tool.id}" title="${escape(tool.description)}">${toolArt(tool.id,tool.icon)}<strong>${escape(t(tool.name))}</strong>${holdOutline}</button>
+    ${all?`<button class="favorite" aria-label="${escape(t('favorite')+' '+t(tool.name))}" aria-pressed="${data.favorites.includes(tool.id)}" data-action="favorite:${tool.id}">${data.favorites.includes(tool.id)?'★':'☆'}</button>`:''}</div>`).join('')}</div>`
 }
 function pageHead(title:string,sub='') {return `<div class="pagehead"><h1>${escape(title)}</h1>${sub?`<p>${escape(sub)}</p>`:''}</div>`}
 function home() {
@@ -253,8 +255,26 @@ function tick() {
   for (const [key,timer] of Object.entries(data.timers)) {
     if(timer.status==='running' && !remaining(timer)) {
       data.timers[key]=pause(timer)
-      if(view?.key===key && view.reminder && !document.hidden) chime(sound,view.kind==='tooth'?'sparkle':'timer')
+      if(view?.key===key && view.reminder && !currentTask() && !document.hidden) chime(sound,view.kind==='tooth'?'sparkle':'timer')
       changed=true
+    }
+  }
+  // A started routine timer can finish while the child is on another page.
+  if(!completing && Object.values(data.timers).some(timer=>timer.status==='ready')) {
+    for(const r of data.routines) {
+      if(!available(r)) continue
+      const {key,pending}=routineStats(r,data)
+      for(const task of pending) {
+        const timerKey=key+'/'+task.id
+        if(task.activity!=='brush' || data.timers[timerKey]?.status!=='ready') continue
+        if(view?.key===timerKey || route==='routine/'+r.id) {
+          stopHold()
+          complete(r,task)
+          return
+        }
+        markDone(key,task)
+        changed=true
+      }
     }
   }
   if(changed) persist()
@@ -274,13 +294,16 @@ function syncAmbient() {
   setAmbientSound(sound && !document.hidden && view &&
     data.timers[view.key]?.status==='running' && view.kind!=='task' ? view.kind : undefined)
 }
+function markDone(key:string,task:Task) {
+  data.done[key]=[...new Set([...(data.done[key]??[]),task.id])]
+  if(data.active[key]===task.id) delete data.active[key]
+  delete data.timers[key+'/'+task.id]
+}
 function complete(r:Routine,task:Task,card?:HTMLElement) {
   const {key,pending}=routineStats(r,data)
   if(completing || !available(r) || !pending.includes(task)) return
   completing=true
-  data.done[key]=[...new Set([...(data.done[key]??[]),task.id])]
-  if(data.active[key]===task.id) delete data.active[key]
-  delete data.timers[key+'/'+task.id]
+  markDone(key,task)
   persist()
   syncAmbient()
   const routineFinished=pending.length===1
@@ -337,21 +360,12 @@ function roll() {
     :c.kind==='movement'?['🤸','🏃','🦘','🧘','💃','🦶']
     :c.sides===6?['⚀','⚁','⚂','⚃','⚄','⚅']
     :Array.from({length:Number(c.sides)},(_,i)=>String(i+1))
-  const faces=()=>Array.from({length:Number(c.count)},()=>random(values))
-  const result=faces()
+  runtime.dice=Array.from({length:Number(c.count)},()=>random(values))
   runtime.rolling=!motionOff()
-  runtime.dice=runtime.rolling ? faces() : result
   render()
   if(!runtime.rolling) return
-
-  const cycle=window.setInterval(()=>{
-    if(currentTool()?.id!=='dice' || motionOff()) return
-    root.querySelectorAll('.die-face').forEach(face=>{face.textContent=random(values)})
-  },90)
   window.setTimeout(()=>{
-    clearInterval(cycle)
     runtime.rolling=false
-    runtime.dice=result
     if(currentTool()?.id==='dice') render()
   },720)
 }
@@ -367,6 +381,19 @@ function interact(action:string) {
   if(name==='route') {navigate(value);return}
   if(name.startsWith('timer-')) {runTimer(name);return}
   switch(name) {
+    case 'favorite':
+      if(!toolInfo(value)) return
+      data.favorites=data.favorites.includes(value)?data.favorites.filter(id=>id!==value):[...data.favorites,value]
+      break
+    case 'brush-step': {
+      const view=timerView()
+      if(view?.kind!=='tooth' || data.timers[view.key]) return
+      const seconds=Math.max(10,Math.min(86400,view.seconds+Number(value)))
+      const task=currentTask()
+      if(task) task.seconds=seconds
+      else setConfig('teeth','seconds',seconds)
+      break
+    }
     case 'lock': parent=false;navigate('home');return
     case 'update':
       if(Object.values(data.timers).some(timer=>timer.status==='running') || ['routine','task','edit'].includes(path()[0])) {showToast('Finish your timer or leave the routine before updating.');return}
@@ -445,6 +472,7 @@ function interact(action:string) {
     }
     case 'feel':
       runtime.feeling=Number(value)
+      history.pushState({feeling:runtime.feeling},'','#tool/feelings/'+value)
       render()
       root.querySelector<HTMLElement>('.tool-play h2')?.focus()
       playFeeling(sound,feelings[runtime.feeling])
@@ -452,14 +480,7 @@ function interact(action:string) {
     case 'feel-replay':
       playFeeling(sound,feelings[runtime.feeling])
       return
-    case 'feel-clear': {
-      const previous=runtime.feeling
-      stopMusic()
-      runtime.feeling=-1
-      render()
-      root.querySelector<HTMLElement>(`[data-action="feel:${previous}"]`)?.focus()
-      return
-    }
+    case 'feel-clear': history.back();return
     case 'story': runtime.prompt=makeStory();render();return
     case 'add-wheel': {
       if(!parent) return
@@ -662,7 +683,20 @@ root.addEventListener('keydown',event=>{
   if(control && [' ','Enter'].includes(event.key)) {event.preventDefault();if(!event.repeat) hold(control)}
 })
 window.addEventListener('keyup',event=>{if(!holdPointer && [' ','Enter'].includes(event.key)) stopHold()})
-window.addEventListener('popstate',()=>{stopPuzzleCelebration();runtime.feeling=-1;route=location.hash.slice(1)||'home';runtime.auto=false;wheelToken++;runtime.spinning=false;runtime.prompt=[];runtime.result='';render()})
+window.addEventListener('popstate',event=>{
+  const previous=runtime.feeling
+  stopPuzzleCelebration()
+  route=location.hash.slice(1)||'home'
+  runtime.feeling=currentTool()?.id==='feelings' && feelings[event.state?.feeling] ? event.state.feeling : -1
+  runtime.auto=false
+  wheelToken++
+  runtime.spinning=false
+  runtime.prompt=[]
+  runtime.result=''
+  render()
+  if(runtime.feeling>=0) playFeeling(sound,feelings[runtime.feeling])
+  else if(previous>=0) root.querySelector<HTMLElement>(`[data-action="feel:${previous}"]`)?.focus()
+})
 document.addEventListener('visibilitychange',()=>{if(document.hidden) {stopHold();stopMusic()}tick();syncAmbient();void syncWakeLock()})
 systemMotion.addEventListener('change',()=>document.documentElement.classList.toggle('reduce',motionOff()))
 let lastShake=0

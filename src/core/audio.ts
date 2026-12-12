@@ -101,12 +101,13 @@ function playMusic(enabled:boolean,duration:number,schedule:(audio:AudioContext,
 }
 
 export function playFeeling(enabled:boolean,{notes,beat}:{notes:readonly number[],beat:number}) {
-  playMusic(enabled,beat*(notes.length+2),(audio,track,now)=>{
-    notes.forEach((note,i)=>{
+  playMusic(enabled,10,(audio,track,now)=>{
+    for(let i=0;i*beat<9.7;i++) {
+      const note=notes[i%notes.length]
       const time=now+i*beat
-      tone(audio,time,pitch(note),beat*(i===notes.length-1?2.8:1.55),.055,track)
-      if(i%4===0) tone(audio,time,pitch(note-12),beat*3,.028,track)
-    })
+      tone(audio,time,pitch(note),Math.min(10-i*beat,beat*1.55),.055,track)
+      if(i%4===0) tone(audio,time,pitch(note-12),Math.min(10-i*beat,beat*3),.028,track)
+    }
   })
 }
 

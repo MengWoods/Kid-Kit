@@ -6,6 +6,15 @@ async function confirmHold(page,button,confirmation) {
   try {await confirmation()} finally {await page.keyboard.up('Space')}
 }
 
+async function reloadAfterSave(page) {
+  // Queue a read behind pending IndexedDB transactions before discarding the page.
+  await page.evaluate(async ()=>{
+    const {load}=await import('/core/storage.js')
+    await load()
+  })
+  await page.reload()
+}
+
 async function grownUps(page) {
   const settings=page.getByRole('navigation',{name:'Main'}).getByRole('button',{name:'Settings',exact:true})
   await settings.click()
@@ -29,7 +38,7 @@ test('complete a routine task, reload, and restore it from the parent record',as
   await expect(page.getByText('0 / 5 tasks done')).toBeVisible()
   await confirmHold(page,task,()=>expect(progress).toBeVisible())
   expect(await layout()).toEqual(initialLayout)
-  await page.reload()
+  await reloadAfterSave(page)
   await expect(page.getByText('1 / 5 tasks done')).toBeVisible()
   const completed=page.getByRole('button',{name:'Get out of bed · Completed',exact:true})
   await expect(completed).toBeVisible()
@@ -43,13 +52,13 @@ test('complete a routine task, reload, and restore it from the parent record',as
   await page.getByRole('button',{name:'Add task'}).click()
   await page.locator('details[open] input[data-field$=":name"]').fill('Water the plants')
   await page.locator('details[open] input[data-field$=":name"]').press('Tab')
-  await page.reload()
+  await reloadAfterSave(page)
   await grownUps(page)
   await page.locator('.record').filter({hasText:'Morning routine'}).getByRole('button',{name:'Edit routine'}).click()
   await expect(page.locator('summary').filter({hasText:'Water the plants'})).toBeVisible()
 })
 
-test('timer resumes after reload and expiry still requires confirmation',async ({page})=>{
+test('timer resumes after reload and automatically finishes brushing at expiry',async ({page})=>{
   await page.clock.install()
   await page.goto('/')
   await confirmHold(page,page.getByRole('button',{name:/Morning routine/}),()=>expect(page.locator('.routine-puzzle')).toBeVisible())
@@ -58,16 +67,14 @@ test('timer resumes after reload and expiry still requires confirmation',async (
     ()=>expect(page.getByRole('button',{name:'Pause',exact:true})).toBeVisible())
   await page.clock.fastForward(30_000)
   await page.getByRole('button',{name:'Pause',exact:true}).click()
+  await expect(page.getByRole('button',{name:'Resume'})).toBeVisible()
   await expect(page.locator('#time-left')).toHaveText(/1:3[01]/)
-  await page.reload()
+  await reloadAfterSave(page)
   await expect(page.getByRole('button',{name:'Resume'})).toBeVisible()
   await page.getByRole('button',{name:'Resume'}).click()
   await page.clock.fastForward(120_000)
-  await expect(page.getByText('Look at that smile!')).toBeVisible()
-  await expect(page.locator('.tooth-visual')).toHaveAttribute('data-happy','true')
-  await confirmHold(page,page.getByRole('button',{name:'I did it!',exact:true}),
-    ()=>expect(page.getByText('1 / 5 tasks done')).toBeVisible())
-  await page.reload()
+  await expect(page.getByText('1 / 5 tasks done')).toBeVisible()
+  await reloadAfterSave(page)
   await expect(page.getByRole('button',{name:'Brush teeth · Completed',exact:true}).locator('.tooth-visual')).toHaveAttribute('data-happy','true')
 })
 
@@ -76,7 +83,7 @@ test('offline reload retains data, translated labels, and the app shell',async (
   await grownUps(page)
   await page.getByLabel('Dark mode').check()
   await expect(page.locator('html')).toHaveClass(/dark/)
-  await page.getByText('Suomi',{exact:true}).click()
+  await page.getByRole('radio',{name:'Suomi',exact:true}).check()
   await page.getByLabel('Vähennetty liike').check()
   await page.evaluate(async () => {await navigator.serviceWorker.ready})
   await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true)
@@ -92,11 +99,11 @@ test('offline reload retains data, translated labels, and the app shell',async (
 test('settings retain the selected theme without the timer reminders card',async ({page})=>{
   await page.goto('/')
   await grownUps(page)
-  await page.getByText('Olive',{exact:true}).click()
+  await page.getByRole('radio',{name:'Olive',exact:true}).check()
   await page.getByLabel('Dark mode').check()
   await expect(page.getByRole('heading',{name:'Timer reminders'})).toHaveCount(0)
   await expect(page.getByRole('heading',{name:'Family backup'})).toHaveCount(0)
-  await page.reload()
+  await reloadAfterSave(page)
   await expect(page.locator('html')).toHaveAttribute('data-theme','olive')
   await expect(page.locator('html')).toHaveClass(/dark/)
 })
@@ -135,6 +142,7 @@ test('dice visibly roll and then settle on a result',async ({page})=>{
   await page.clock.fastForward(800)
   await expect(page.locator('.dice-pool')).toHaveAttribute('aria-busy','false')
   await expect(page.locator('.die')).toHaveAttribute('aria-label',/^[1-6]$/)
+  await expect(page.locator('.die circle')).toHaveCount(Number(await page.locator('.die').getAttribute('aria-label')))
 })
 
 test('a short tap keeps brushing open and a hold completes it and adds a puzzle piece',async ({page})=>{
@@ -162,11 +170,50 @@ test('feelings require a hold and open a close-up with optional replay',async ({
   await expect(page.locator('.feel-grid button.hold-action')).toHaveCount(12)
   await crying.tap()
   await expect(crying).toBeVisible()
-  await confirmHold(page,crying,()=>expect(page.locator('.feeling-face')).toHaveText('😭'))
+  await confirmHold(page,crying,()=>expect(page.locator('.feeling-face svg')).toBeVisible())
   await expect(page.getByRole('button',{name:'Play again'})).toBeVisible()
   await confirmHold(page,page.getByRole('button',{name:'Choose another'}),()=>expect(crying).toBeFocused())
   await page.evaluate(()=>localStorage.setItem('lt-sound','false'))
-  await page.reload()
+  await reloadAfterSave(page)
   await confirmHold(page,crying,()=>expect(page.locator('.feeling-face')).toBeVisible())
   await expect(page.getByRole('button',{name:'Play again'})).toHaveCount(0)
+})
+
+test('brushing follows six zones and moves to Done at zero',async ({page})=>{
+  await page.clock.install()
+  await page.goto('/#routine/morning')
+  await confirmHold(page,page.getByRole('button',{name:'Brush teeth',exact:true}),()=>expect(page.locator('.brushing-art')).toBeVisible())
+  await page.locator('[data-action="brush-step:-10"]').click()
+  await expect(page.locator('#time-left')).toHaveText('1:50')
+  await page.locator('[data-action="brush-step:10"]').click()
+  await confirmHold(page,page.locator('[data-action="timer-start"]'),()=>expect(page.locator('[data-action="timer-pause"]')).toBeVisible())
+  for(let i=0;i<6;i++) {
+    await expect(page.locator('.brushing-art')).toHaveAttribute('data-phase',String(i))
+    await page.clock.fastForward(20000)
+  }
+  await expect(page.getByRole('button',{name:'Brush teeth · Completed'})).toBeVisible()
+})
+
+test('favorite tools persist and Back closes a feeling',async ({page})=>{
+  await page.goto('/#tools')
+  await page.locator('[data-action="favorite:feelings"]').click()
+  await expect(page.locator('.favorite[aria-pressed=true]')).toHaveCount(1)
+  await confirmHold(page,page.getByRole('button',{name:'Home',exact:true}),()=>expect(page.locator('.home-section .tool-card')).toHaveCount(1))
+  await reloadAfterSave(page)
+  const tool=page.locator('[data-action="route:tool/feelings"]')
+  await confirmHold(page,tool,()=>expect(page.locator('.feel-grid')).toBeVisible())
+  await confirmHold(page,page.getByRole('button',{name:'Laughing'}),()=>expect(page.locator('.feeling-face svg')).toBeVisible())
+  await page.goBack()
+  await expect(page.locator('.feel-grid')).toBeVisible()
+})
+
+test('the last task brings out the rainbow and gulls',async ({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.goto('/#routine/morning')
+  const cards=page.locator('.routine-grid').first().locator('button')
+  await confirmHold(page,page.getByRole('button',{name:'Brush teeth',exact:true}),()=>expect(page.locator('.brushing-art')).toBeVisible())
+  await confirmHold(page,page.locator('[data-action="hold-brush"]'),()=>expect(cards).toHaveCount(4))
+  for(let i=3;i>=0;i--) await confirmHold(page,cards.first(),()=>expect(cards).toHaveCount(i))
+  await expect(page.locator('.puzzle-complete .bonus-sky')).toHaveCSS('animation-name','sky-reveal')
+  await expect(page.locator('.gulls')).toHaveCSS('animation-name','glide')
 })

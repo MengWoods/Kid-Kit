@@ -5,7 +5,7 @@ import {button, choices, escape} from '../core/ui.js'
 export type TimerView = {key:string; seconds:number; kind:'tooth'|'glass'|'task'; numeric:boolean; guidance:boolean; reminder:boolean}
 const toothShape = 'M66 49c-28 15-24 44-12 68 10 24 11 59 29 59 14 0 10-48 27-48 16 0 14 48 28 48 16 0 20-34 29-59 13-27 17-57-10-70-20-10-30 4-47 4-18 0-28-12-44-2Z'
 const spots = [[68,74],[149,71],[70,121],[153,131],[110,65],[118,126],[83,151],[137,151]]
-const phases = ['brushOutside','brushInside','brushChewing','brushGumline']
+const phases = ['topLeft','topMiddle','topRight','lowerLeft','lowerMiddle','lowerRight']
 
 export function toothProgress(ratio:number) {
   const cheer = Math.max(0, (ratio-.75)/.25)
@@ -75,7 +75,7 @@ export function timerMarkup(view:TimerView,timer:Timer|undefined,t:(key:string)=
     <g clip-path="url(#glass-clip)" fill="#e7ac55"><rect id="sand-top" x="30" y="35" width="100" height="68"/><path id="sand-stream" d="M80 101V184" opacity="0"/><path id="sand-bottom" d="M28 184H132Z"/></g>
     <path d="M31 25h98m-98 160h98" stroke="#a6775b" stroke-width="12" stroke-linecap="round"/></svg>`
     : '<div class="simple-clock" aria-hidden="true">⏱️</div>'
-  return `<div class="timer-display" data-countdown="${view.numeric}">${visual}${view.kind==='tooth' && view.guidance ? `<div class="brush-phases" aria-hidden="true">${phases.map(()=>'<span></span>').join('')}</div>` : ''}<output id="time-left" class="timer-time"></output><p id="timer-hint" aria-live="polite"></p><div class="progress timer-progress" role="progressbar" aria-label="Timer progress" aria-valuemin="0" aria-valuemax="100"><span></span></div></div>
+  return `<div class="timer-display" data-countdown="${view.numeric}">${visual}${view.kind==='tooth' && view.guidance ? `<div class="brush-phases" aria-hidden="true">${phases.map(()=>'<span></span>').join('')}</div>` : ''}<div class="time-stepper">${view.kind==='tooth' && !timer?button('−10 s','brush-step:-10','secondary',view.seconds<=10):''}<output id="time-left" class="timer-time"></output>${view.kind==='tooth' && !timer?button('+10 s','brush-step:10','secondary',view.seconds>=86400):''}</div><p id="timer-hint" aria-live="polite"></p><div class="progress timer-progress" role="progressbar" aria-label="Timer progress" aria-valuemin="0" aria-valuemax="100"><span></span></div></div>
   <div class="controls timer-controls">${timer?.status==='running'?button(t('pause'),'timer-pause'):
     timer?.status==='paused'?button(t('resume'),'timer-resume'):
       button(t('start'),'timer-start',view.kind==='tooth'?'primary hold-action':'primary',timer?.status==='ready')}

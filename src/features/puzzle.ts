@@ -123,6 +123,19 @@ export function routinePuzzle(routine:Routine,total:number,done:number,celebrate
     <use href="#puzzle-art"${complete?'':' clip-path="url(#puzzle-earned)"'}/>` : ''}
     <rect class="puzzle-outline" x="1" y="1" width="${width-2}" height="${height-2}" rx="7"/>
     ${pieces.map((piece,i)=>`<path d="${piece}" class="puzzle-piece ${i<done?'colored':''}"/>`).join('')}
+    ${complete?`<g class="bonus-sky">
+      <g fill="none" stroke-width="5" stroke-linecap="round">
+        ${['#ff9391','#ffbc65','#ffe78c','#87dfb6','#87caff','#cab1f6'].map((color,i)=>
+          `<path stroke="${color}" d="M${28+i*5} 73Q102 ${-55+i*10} ${176-i*5} 73"/>`).join('')}
+      </g>
+      <g fill="#fffdf7">
+        <path id="puff" d="M16 82a11 11 0 0 1 4-22a16 16 0 0 1 30 1a11 11 0 1 1 6 21Z"/>
+        <use href="#puff" x="125"/>
+      </g>
+      <g class="gulls" stroke="#455772" stroke-linecap="round" fill="none" stroke-width="3">
+        <path d="M0 0q10-2 16 8q5-10 16-8m-67 16q8-2 12 6q5-8 12-6m-35-27q8-2 12 6q5-8 12-6"/>
+      </g>
+    </g>`:''}
     ${complete?'<rect class="puzzle-glint" x="-185" y="-35" width="115" height="240" fill="url(#puzzle-glint)"/><path class="puzzle-stars" d="M31 15v20m-10-10h20M286 91v24m-12-12h24M69 118v14m-7-7h14M199 18v12m-6-6h12" fill="none" stroke="#fff4ba" stroke-width="3" stroke-linecap="round"/>':''}
   </svg>`
 }

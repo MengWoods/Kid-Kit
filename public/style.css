@@ -1,7 +1,7 @@
 :root {
   touch-action:pan-x pan-y;
   color-scheme: light;
-  scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom));
+  scroll-padding-bottom:calc(98px + env(safe-area-inset-bottom));
   --bg:#f3eadb;
   --reward:#f9ecd0;
   --nav:#f8efde;
@@ -39,7 +39,7 @@ h1,h2 {font-weight:850;letter-spacing:-.04em}
 h2 {font-size:clamp(1.35rem,3vw,1.8rem)}
 .skip {position:fixed;top:.5rem;left:.5rem;transform:translateY(-200%);background:var(--paper);padding:1rem;z-index:10}
 .skip:focus {transform:none}
-.content {width:min(100%,800px);padding:calc(26px + env(safe-area-inset-top)) 24px calc(92px + env(safe-area-inset-bottom));margin:auto}
+.content {width:min(100%,800px);padding:calc(26px + env(safe-area-inset-top)) 24px calc(104px + env(safe-area-inset-bottom));margin:auto}
 .home-header {
   display:flex;align-items:center;justify-content:space-between;gap:12px;
   min-height:72px;margin-bottom:32px;padding-bottom:12px;border-bottom:1px solid var(--line);
@@ -71,7 +71,7 @@ h2 {font-size:clamp(1.35rem,3vw,1.8rem)}
 .tool-card strong {font-size:.85rem;line-height:1.15}
 .tool-art {width:48px;height:48px;max-width:100%}
 .tool-emoji {font-size:2.1rem;line-height:48px}
-.bottom {position:fixed;z-index:3;inset:auto 0 0;background:var(--nav);backdrop-filter:blur(16px);border-top:1px solid #e5d7c0;padding:5px 12px calc(5px + env(safe-area-inset-bottom))}
+.bottom {position:fixed;z-index:3;inset:auto 0 0;background:var(--nav);backdrop-filter:blur(16px);border-top:1px solid #e5d7c0;padding:5px 12px calc(17px + env(safe-area-inset-bottom))}
 .bottom>div {display:grid;grid-template-columns:repeat(4,1fr);max-width:500px;margin:auto}
 .bottom button {display:grid;justify-items:center;align-content:center;gap:3px;min-height:60px;font-size:.79rem;font-weight:750;color:#526357}
 .bottom button span {display:grid;place-items:center;border-radius:12px;width:47px;height:30px}
@@ -114,7 +114,7 @@ label.check,.days label {display:flex;flex-direction:row;align-items:center;gap:
 .file-button {position:relative;cursor:pointer;overflow:hidden}
 .file-button input {opacity:0;position:absolute;inset:0;cursor:pointer}
 .file-button:focus-within {outline:3px solid #487e65}
-.toast {position:fixed;z-index:4;bottom:calc(83px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,8px);padding:12px 18px;border-radius:14px;background:#30553f;color:white;max-width:calc(100% - 24px);width:max-content;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;text-align:center}
+.toast {position:fixed;z-index:4;bottom:calc(95px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,8px);padding:12px 18px;border-radius:14px;background:#30553f;color:white;max-width:calc(100% - 24px);width:max-content;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;text-align:center}
 .toast.visible {opacity:1;transform:translate(-50%,0)}
 .notice {background:#f8e9be;padding:10px 14px;border-radius:12px;margin-bottom:12px}
 .big-emoji {font-size:clamp(3rem,12vw,6rem);padding:10px 0}
@@ -172,7 +172,10 @@ label.check,.days label {display:flex;flex-direction:row;align-items:center;gap:
 @keyframes burst {0%{transform:translate(0,0) scale(.4);opacity:0} 20%{opacity:1} 100%{transform:translate(var(--dx),var(--dy)) scale(.35);opacity:0}}
 .dice-pool {display:flex;justify-content:center;flex-wrap:wrap;gap:12px;padding:24px 0}
 .die {width:69px;height:69px;display:grid;place-items:center;font-size:2rem;font-weight:850;background:#fffaf6;border-radius:16px;border:2px solid #b58d8d;box-shadow:0 4px #b58d8d}
-.dice-pool {perspective:500px;min-height:117px}
+.dice-pool {min-height:142px;align-items:center;gap:21px;padding:34px 12px;margin:12px auto 24px;border-radius:26px;background:#58457e20;box-shadow:inset 0 3px 8px #44296426}
+.die-face {width:100%;height:100%;display:grid;place-items:center}
+.die-face svg {width:90%;color:#65548d}
+.dark .die-face svg {color:#ebdefe}
 .rolling .die {transform-style:preserve-3d;background:none;border:none;box-shadow:none}
 .rolling .die-face {position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;
   transform:var(--rotation) translateZ(34.5px);background:#fffaf6;border:1px solid #b58d8d;border-radius:5px}
@@ -213,7 +216,7 @@ label.check,.days label {display:flex;flex-direction:row;align-items:center;gap:
 .routine-layout {
   --puzzle-width:min(100%,56dvh,500px);
   --routine-shelf-height:clamp(78px,17dvh,152px);
-  height:calc(100dvh - 71px - env(safe-area-inset-bottom));
+  height:calc(100dvh - 83px - env(safe-area-inset-bottom));
   min-height:calc(240px + env(safe-area-inset-top));
   padding-block:calc(12px + env(safe-area-inset-top)) 12px;
   display:flex;flex-direction:column;
@@ -261,7 +264,7 @@ label.check,.days label {display:flex;flex-direction:row;align-items:center;gap:
 .routine-grid .task-label {display:grid;gap:2px;font-size:inherit;line-height:inherit}
 .routine-grid .task-label small {color:var(--muted)}
 .routine-grid .finished-card {background:var(--reward)}
-.routine-grid .completion-sticker {top:3px;right:3px;width:23px;height:23px}
+.routine-grid .completion-sticker {top:3px;right:3px;width:31px;height:31px}
 .routine-empty {grid-column:1/-1;align-self:center;margin:0;min-height:2em;line-height:1.2}
 .routine-grid:has(.routine-empty) {grid-template-columns:minmax(0,1fr)}
 .routine-congrats {font-weight:750}
@@ -297,10 +300,12 @@ label.check,.days label {display:flex;flex-direction:row;align-items:center;gap:
 .timer-time {font-size:2.4rem}
 .brushing-art {position:relative;display:grid;place-items:center}
 .moving-brush {transform-origin:45% 51%;transition:transform .65s ease-in-out;overflow:visible}
-.brushing-art[data-phase="0"] .moving-brush {transform:translate(4%,-23%) rotate(17deg)}
-.brushing-art[data-phase="1"] .moving-brush {transform:translate(-15%,0) rotate(100deg)}
-.brushing-art[data-phase="2"] .moving-brush {transform:translate(19%,0) rotate(100deg)}
-.brushing-art[data-phase="3"] .moving-brush {transform:translate(4%,15%) rotate(8deg)}
+.brushing-art[data-phase="0"] .moving-brush {transform:translate(-11%,-22%) rotate(17deg)}
+.brushing-art[data-phase="1"] .moving-brush {transform:translate(5%,-22%) rotate(17deg)}
+.brushing-art[data-phase="2"] .moving-brush {transform:translate(21%,-22%) rotate(17deg)}
+.brushing-art[data-phase="3"] .moving-brush {transform:translate(-11%,13%) rotate(17deg)}
+.brushing-art[data-phase="4"] .moving-brush {transform:translate(5%,13%) rotate(17deg)}
+.brushing-art[data-phase="5"] .moving-brush {transform:translate(21%,13%) rotate(17deg)}
 .moving-brush {position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
 .brushing-art[data-running=true] .moving-brush {opacity:1}
 .brushing-art[data-running=true] .brush-stroke {animation:brush-sweep .8s ease-in-out infinite alternate}
@@ -456,3 +461,29 @@ label.choice {position:relative;display:block;cursor:pointer}
 @media (prefers-reduced-motion:no-preference) {
   html:not(.reduce) .feeling-face {animation:feeling-zoom .45s ease-out}
 }
+
+.tool-slot {position:relative;display:grid}
+.tool-slot:has(.favorite) .tool-card {padding-top:27px}
+.favorite {position:absolute;right:0;top:0;width:40px;height:40px;font-size:26px;color:var(--ink);border-radius:50%;line-height:1}
+.favorite[aria-pressed=true] {color:#ffcb46;text-shadow:0 1px 3px #643c00;-webkit-text-stroke:1px #975300}
+.time-stepper {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+.time-stepper .secondary {padding:6px 9px;min-height:42px}
+.child-face {display:block;width:clamp(60px,9svh,90px);margin:auto}
+.feeling-face .child-face {width:1em}
+.bonus-sky {opacity:0}
+@media (prefers-reduced-motion:no-preference) {
+  html:not(.reduce) .puzzle-celebrate .bonus-sky {animation:sky-reveal 10s var(--celebration-delay,0s) ease both}
+  html:not(.reduce) .puzzle-celebrate .gulls {animation:glide 10s var(--celebration-delay,0s) linear both}
+  html:not(.reduce) .puzzle-celebrate .gulls path {animation:flap .65s ease-in-out infinite alternate}
+}
+@keyframes sky-reveal {
+  0%,100% {opacity:0;transform:translateY(12px)}
+  15%,82% {opacity:1;transform:translateY(0)}
+}
+@keyframes glide {
+  0% {transform:translate(-45px,60px)}
+  45% {transform:translate(155px,26px)}
+  70% {transform:translate(250px,51px)}
+  100% {transform:translate(390px,24px)}
+}
+@keyframes flap {to {transform:scaleY(.5)}}

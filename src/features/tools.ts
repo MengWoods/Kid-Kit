@@ -1,3 +1,4 @@
+import {childFace} from './faces.js'
 import {random, type Data} from '../core/model.js'
 import {button, holdOutline, choices as choiceField, escape} from '../core/ui.js'
 import {configOf, type ToolId} from './registry.js'
@@ -10,18 +11,18 @@ export const moves = ['Jump like a frog','Walk like a bear','Hop like a rabbit',
 export const colors = ['🔴 Red','🟠 Orange','🟡 Yellow','🟢 Green','🔵 Blue','🟣 Purple']
 export const shapes = ['⚪ Circle','⬜ Square','🔺 Triangle','❤️ Heart','⭐ Star','🔶 Diamond']
 export const feelings = [
-  {face:'😊',label:'happy',tone:'yellow',beat:.24,notes:[60,64,67,72,71,67,64,72]},
-  {face:'😢',label:'sad',tone:'blue',beat:.46,notes:[69,67,64,62,60,57]},
-  {face:'😭',label:'crying',tone:'lilac',beat:.41,notes:[76,74,71,69,74,72,69,64]},
-  {face:'😠',label:'angry',tone:'peach',beat:.21,notes:[50,50,53,50,48,48,51,48,50]},
-  {face:'😟',label:'worried',tone:'pink',beat:.29,notes:[64,65,64,62,64,65,64,60]},
-  {face:'😨',label:'scared',tone:'lilac',beat:.19,notes:[71,72,71,72,68,69,68,69,64]},
-  {face:'🤩',label:'excited',tone:'yellow',beat:.16,notes:[60,64,67,72,67,72,76,79,76,72,79,84]},
-  {face:'😲',label:'surprised',tone:'peach',beat:.22,notes:[60,60,67,79,76,72]},
-  {face:'🤪',label:'silly',tone:'mint',beat:.2,notes:[60,72,62,74,64,76,67,65,60]},
-  {face:'🥱',label:'tired',tone:'blue',beat:.52,notes:[67,64,65,62,60]},
-  {face:'😌',label:'calm',tone:'mint',beat:.48,notes:[60,67,69,67,64,60]},
-  {face:'🥰',label:'loved',tone:'pink',beat:.34,notes:[65,69,72,76,74,72,69,65]},
+  {label:'happy',tone:'yellow',beat:.24,notes:[60,64,67,72,71,67,64,72]},
+  {label:'sad',tone:'blue',beat:.46,notes:[69,67,64,62,60,57]},
+  {label:'crying',tone:'lilac',beat:.41,notes:[76,74,71,69,74,72,69,64]},
+  {label:'angry',tone:'peach',beat:.21,notes:[50,50,53,50,48,48,51,48,50]},
+  {label:'worried',tone:'pink',beat:.29,notes:[64,65,64,62,64,65,64,60]},
+  {label:'scared',tone:'lilac',beat:.19,notes:[71,72,71,72,68,69,68,69,64]},
+  {label:'excited',tone:'yellow',beat:.16,notes:[60,64,67,72,67,72,76,79,76,72,79,84]},
+  {label:'surprised',tone:'peach',beat:.22,notes:[60,60,67,79,76,72]},
+  {label:'laughing',tone:'mint',beat:.2,notes:[60,72,62,74,64,76,67,65,60]},
+  {label:'tired',tone:'blue',beat:.52,notes:[67,64,65,62,60]},
+  {label:'calm',tone:'mint',beat:.48,notes:[60,67,69,67,64,60]},
+  {label:'loved',tone:'pink',beat:.34,notes:[65,69,72,76,74,72,69,65]},
 ]
 const storyParts = [['🦉 A curious owl','🐉 A little dragon','🐭 A brave mouse','🐙 A friendly octopus'],['🌲 A forest','🏝️ An island','🏰 A castle','🌖 The moon'],['🔑 A key','🧣 A scarf','🧺 A basket','🪁 A kite'],['🌧️ It starts to rain','💌 A letter arrives','🎵 Someone hears music','🌈 A rainbow appears']]
 export const makeStory = () => storyParts.map(random)
@@ -29,12 +30,26 @@ const palette = ['#e9acc4','#ead18e','#a6cba8','#b9acdc','#a7c7df','#f3ba99','#a
 const select = (label:string,key:string,value:string,values:string[]) => choiceField(label,key,value,values.map(option=>[option,option]))
 export const getWheel = (data:Data) => data.wheels.find(w=>w.id===data.config.wheel?.wheel) ?? data.wheels[0]
 
+const rotations=['rotateY(0deg)','rotateY(90deg)','rotateY(180deg)','rotateY(-90deg)','rotateX(90deg)','rotateX(-90deg)']
+const pipLayouts=['4','08','048','0268','02468','023568']
+function die(face:string,index:number) {
+  const value=['⚀','⚁','⚂','⚃','⚄','⚅'].indexOf(face)+1
+  const side=[3,1,2,2,1,3][value-1]
+  const top= [2,3,1,1,3,2][value-1]
+  const faces=value?[value,side,7-value,7-side,top,7-top]:[]
+  const panels=(runtime.rolling?rotations:['rotateY(0deg)']).map((rotation,i)=>{
+    const art=value?`<svg viewBox="0 0 60 60">${[...pipLayouts[faces[i]-1]].map(pip=>
+      `<circle cx="${12+Number(pip)%3*18}" cy="${12+Math.floor(Number(pip)/3)*18}" r="5.6" fill="currentColor"/>`).join('')}</svg>`:escape(face)
+    return `<span class="die-face" aria-hidden="true" style="--rotation:${rotation}">${art}</span>`
+  })
+  return `<span class="die" style="--die-delay:${index*16}ms;--die-direction:${index%2?-1:1}" aria-label="${escape(String(value||face))}">${panels.join('')}</span>`
+}
+
 export function renderTool(id:ToolId,data:Data,t:(key:string)=>string,parent:boolean,configSound=true) {
   const config = configOf(id,data.config[id])
   const customization = (html:string) => parent ? `<details class="panel tool-options"><summary>Tool options</summary><div class="fields">${html}</div></details>` : ''
   switch (id) {
-    case 'dice': return `<div class="tool-play lilac"><div class="dice-pool ${runtime.rolling?'rolling':''}" aria-live="polite" aria-busy="${runtime.rolling}">${(runtime.dice.length ? runtime.dice : ['⚄']).map((face,i)=>`<span class="die" style="--die-delay:${i*16}ms;--die-direction:${i%2?-1:1}" aria-label="${escape(face >= '⚀' && face <= '⚅' ? String(face.codePointAt(0)!-9855) : face)}">${(runtime.rolling ? ['rotateY(0deg)','rotateY(90deg)','rotateY(180deg)','rotateY(-90deg)','rotateX(90deg)','rotateX(-90deg)'] : ['']).map(rotation=>
-      `<span class="die-face" aria-hidden="true" style="--rotation:${rotation}">${escape(face)}</span>`).join('')}</span>`).join('')}</div>${button(t('roll'),'roll')}</div>${customization(numberField('Dice','config:count',Number(config.count),1,6)+numberField('Sides','config:sides',Number(config.sides),2,100)+select('Faces','config:kind',String(config.kind),['numbers','colors','animals','movement'])+checkField('Shake to roll','config:shake',Boolean(config.shake))+(typeof DeviceMotionEvent !== 'undefined' && 'requestPermission' in DeviceMotionEvent ? button('Allow motion','allow-motion','secondary') : ''))}`
+    case 'dice': return `<div class="tool-play lilac"><div class="dice-pool ${runtime.rolling?'rolling':''}" aria-live="polite" aria-busy="${runtime.rolling}">${(runtime.dice.length ? runtime.dice : Array<string>(Number(config.count)).fill('?')).map(die).join('')}</div>${button(t('roll'),'roll')}</div>${customization(numberField('Dice','config:count',Number(config.count),1,6)+numberField('Sides','config:sides',Number(config.sides),2,100)+select('Faces','config:kind',String(config.kind),['numbers','colors','animals','movement'])+checkField('Shake to roll','config:shake',Boolean(config.shake))+(typeof DeviceMotionEvent !== 'undefined' && 'requestPermission' in DeviceMotionEvent ? button('Allow motion','allow-motion','secondary') : ''))}`
     case 'wheel': {
       const wheel = getWheel(data)
       const choices = wheel?.choices ?? []
@@ -64,13 +79,13 @@ export function renderTool(id:ToolId,data:Data,t:(key:string)=>string,parent:boo
     case 'feelings': {
       const selected=feelings[runtime.feeling]
       if(selected) return `<section class="tool-play ${selected.tone}">
-        <div role="status"><span class="feeling-face" aria-hidden="true">${selected.face}</span>
+        <div role="status"><span class="feeling-face" aria-hidden="true">${childFace(selected.label)}</span>
         <h2 tabindex="-1">${escape(t(selected.label))}</h2></div>
         <div class="controls centered">${button(t('pickAgain'),'feel-clear','primary hold-action')}
         ${configSound ? button(t('hearAgain'),'feel-replay','secondary hold-action') : ''}</div></section>`
       return `<p>${escape(t('feelPrompt'))}</p><div class="feel-grid">${feelings.map((item,i)=>
         `<button class="task-card ${item.tone} hold-action" aria-describedby="hold-instructions" data-action="feel:${i}">
-          <span aria-hidden="true">${item.face}</span><strong>${escape(t(item.label))}</strong>${holdOutline}</button>`).join('')}</div>`
+          <span aria-hidden="true">${childFace(item.label)}</span><strong>${escape(t(item.label))}</strong>${holdOutline}</button>`).join('')}</div>`
     }
     case 'story': return `<div class="story-grid">${(runtime.prompt.length ? runtime.prompt : makeStory()).map((part,i)=>`<div class="task-card ${['sage','lilac','peach','blue'][i]}"><strong>${['Character','Place','Object','Event'][i]}</strong><span aria-hidden="true">${escape(part.split(' ')[0])}</span><p>${escape(part.split(' ').slice(1).join(' '))}</p></div>`).join('')}</div>${button(t('again'),'story')}`
     default: return ''

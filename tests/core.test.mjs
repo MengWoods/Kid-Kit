@@ -90,7 +90,7 @@ test('a brushing timer removes spots progressively and ends on the happy face', 
   assert.ok(start.spots.every(spot=>spot===1))
   assert.ok(half.spots.some(spot=>spot===0))
   assert.ok(half.spots.some(spot=>spot===1))
-  assert.equal(half.phase,2)
+  assert.equal(half.phase,3)
   assert.equal(half.happy,false)
   assert.equal(start.worried,1)
   assert.equal(start.cheer,0)

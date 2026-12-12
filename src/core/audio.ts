@@ -59,9 +59,9 @@ function rustle(audio:AudioContext,time:number,duration:number,frequency:number,
   source.stop(time+duration)
 }
 
-export function chime(enabled:boolean,kind:'done'|'timer'='done') {
+export function chime(enabled:boolean,kind:'done'|'timer'|'sparkle'='done') {
   play(enabled,audio=>{
-    const notes=kind==='done'?[659.25,880]:[440,587.33]
+    const notes=kind==='sparkle'?[523,659,784,1047,784,1047,1319]:kind==='done'?[659.25,880]:[440,587.33]
     notes.forEach((frequency,index)=>tone(audio,audio.currentTime+index*.085,frequency,.27,.055))
   })
 }

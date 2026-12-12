@@ -133,8 +133,8 @@ label.check,.days label {display:flex;flex-direction:row;align-items:center;gap:
 .tooth-visual[data-finished=true] .tooth-grin,
 .tooth-visual[data-finished=true] .tooth-clean,
 .tooth-visual[data-finished=true] .tooth-shine {opacity:1}
-.timer-display .tooth-visual[data-finished=true] {animation:tooth-cheer .65s ease-out both}
-@keyframes tooth-cheer {0%,100% {transform:none} 35% {transform:translateY(-7px) rotate(-4deg)} 65% {transform:rotate(3deg)}}
+.timer-display .tooth-visual[data-finished=true] {animation:tooth-cheer 1s ease-in-out var(--dance-delay) 10}
+@keyframes tooth-cheer {0%,100% {transform:none} 25% {transform:translate(-5%,-4%) rotate(-10deg)} 50% {transform:scale(1.04,.96)} 75% {transform:translate(5%,-4%) rotate(10deg)}}
 .brush-phases {display:flex;gap:7px;align-items:center}
 .brush-phases span {width:17px;height:7px;border-radius:20px;background:#b9d1c6}
 .brush-phases .filled {background:#557d66}
@@ -173,13 +173,18 @@ label.check,.days label {display:flex;flex-direction:row;align-items:center;gap:
 .dice-pool {display:flex;justify-content:center;flex-wrap:wrap;gap:12px;padding:24px 0}
 .die {width:69px;height:69px;display:grid;place-items:center;font-size:2rem;font-weight:850;background:#fffaf6;border-radius:16px;border:2px solid #b58d8d;box-shadow:0 4px #b58d8d}
 .dice-pool {perspective:500px;min-height:117px}
+.rolling .die {transform-style:preserve-3d;background:none;border:none;box-shadow:none}
+.rolling .die-face {position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;
+  transform:var(--rotation) translateZ(34.5px);background:#fffaf6;border:1px solid #b58d8d;border-radius:5px}
+.rolling .die-face:nth-child(even) {background:#ecdcd5}
+.dark .rolling .die-face {background:#47343a}
 .rolling .die {animation:dice-tumble .62s cubic-bezier(.27,.57,.45,1) var(--die-delay) both}
 @keyframes dice-tumble {
-  0% {transform:translateY(0) rotateX(0) rotateZ(0)}
-  26% {transform:translateY(-27px) rotateX(130deg) rotateZ(calc(38deg * var(--die-direction)))}
-  54% {transform:translateY(-11px) rotateX(255deg) rotateZ(calc(-24deg * var(--die-direction)))}
-  78% {transform:translateY(-5px) rotateX(355deg) rotateZ(calc(10deg * var(--die-direction)))}
-  100% {transform:translateY(0) rotateX(360deg) rotateZ(0)}
+  0% {transform:translateY(0) rotateX(0) rotateY(0)}
+  26% {transform:translateY(-27px) rotateX(130deg) rotateY(calc(38deg * var(--die-direction)))}
+  54% {transform:translateY(-11px) rotateX(255deg) rotateY(calc(-24deg * var(--die-direction)))}
+  78% {transform:translateY(-5px) rotateX(355deg) rotateY(calc(10deg * var(--die-direction)))}
+  100% {transform:translateY(0) rotateX(360deg) rotateY(0)}
 }
 .wheel-select {max-width:280px;margin:auto}
 .wheel-wrap {width:min(72vw,270px);aspect-ratio:1;position:relative;margin:25px auto 12px}
@@ -291,10 +296,15 @@ label.check,.days label {display:flex;flex-direction:row;align-items:center;gap:
 .task-scene .pagehead,.inner-page>.pagehead {margin-bottom:8px}
 .timer-time {font-size:2.4rem}
 .brushing-art {position:relative;display:grid;place-items:center}
+.moving-brush {transform-origin:45% 51%;transition:transform .65s ease-in-out;overflow:visible}
+.brushing-art[data-phase="0"] .moving-brush {transform:translate(4%,-23%) rotate(17deg)}
+.brushing-art[data-phase="1"] .moving-brush {transform:translate(-15%,0) rotate(100deg)}
+.brushing-art[data-phase="2"] .moving-brush {transform:translate(19%,0) rotate(100deg)}
+.brushing-art[data-phase="3"] .moving-brush {transform:translate(4%,15%) rotate(8deg)}
 .moving-brush {position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
 .brushing-art[data-running=true] .moving-brush {opacity:1}
 .brushing-art[data-running=true] .brush-stroke {animation:brush-sweep .8s ease-in-out infinite alternate}
-@keyframes brush-sweep {from {transform:translate(-28px,6px)} to {transform:translate(24px,-13px)}}
+@keyframes brush-sweep {from {transform:translate(-14px,3px)} to {transform:translate(14px,-4px)}}
 .reduce .brush-stroke {animation:none!important}
 @media (prefers-reduced-motion:reduce) {.brush-stroke {animation:none!important}}
 .routine-puzzle {
@@ -382,7 +392,7 @@ label.check,.days label {display:flex;flex-direction:row;align-items:center;gap:
 .dark .notice {background:#4b3724;color:var(--ink);border-color:#765837}
 .dark .danger {color:#ffb4a1}
 .dark .progress {background:#fff0d923}
-.dark .die {background:#47343a}
+.dark .dice-pool:not(.rolling) .die {background:#47343a}
 .dark .count-dots {color:#e6bc7c}
 .dark .completion-effect {background:#241b19cc}
 .dark .completion-effect .bubble {background:radial-gradient(circle at 30% 26%,#7d6248,#473539);box-shadow:none;border-color:#a47b5b}

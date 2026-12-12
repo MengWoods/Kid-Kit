@@ -118,13 +118,13 @@ function timerView():TimerView|undefined {
 }
 function toolsGrid(all = false) {
   const tools=all ? registry : registry.slice(0,3)
-  return `<div class="tools-grid">${tools.map(tool=>`<button class="tool-card ${tool.tone}" data-action="route:tool/${tool.id}" title="${escape(tool.description)}">${toolArt(tool.id,tool.icon)}<strong>${escape(t(tool.name))}</strong></button>`).join('')}</div>`
+  return `<div class="tools-grid">${tools.map(tool=>`<button class="tool-card ${tool.tone} hold-action" aria-describedby="hold-instructions" data-action="route:tool/${tool.id}" title="${escape(tool.description)}">${toolArt(tool.id,tool.icon)}<strong>${escape(t(tool.name))}</strong>${holdOutline}</button>`).join('')}</div>`
 }
 function pageHead(title:string,sub='') {return `<div class="pagehead"><h1>${escape(title)}</h1>${sub?`<p>${escape(sub)}</p>`:''}</div>`}
 function home() {
   return `<header class="home-header"><h1>KidKit</h1><img src="./garden.svg" alt="" width="110" height="65"></header>
   <section class="home-section"><div class="section-title"><h2>${t('daily')}</h2></div><div class="routines-grid">${data.routines.map(r=>routineCard(r,data,t)).join('') || '<p>No routines yet. A grown-up can add one in Settings.</p>'}</div></section>
-  <section class="home-section"><div class="section-title"><h2>${t('my')}</h2><button class="text-btn" data-action="route:tools">${t('all')} ${icon('next',16)}</button></div>${toolsGrid()}</section>`
+  <section class="home-section"><div class="section-title"><h2>${t('my')}</h2><button class="text-btn hold-action" aria-describedby="hold-instructions" data-action="route:tools">${t('all')} ${icon('next',16)}${holdOutline}</button></div>${toolsGrid()}</section>`
 }
 function brushCompletionButton(ready:boolean,disabled=false) {
   return button(t('done'),'hold-brush',ready?'primary hold-action':'secondary hold-action',disabled)
@@ -203,7 +203,7 @@ function render() {
   <nav class="bottom" aria-label="Main"><div>${['home','routines','tools','settings'].map(item=>{
     const locked=item==='settings' && !parent
     const action=locked?'open-settings':`route:${item==='routines' && view==='task' && r ? 'routine/'+r.id : item}`
-    return `<button data-action="${action}" ${item===currentNav?'aria-current="page"':''} ${locked?'class="hold-action" aria-describedby="settings-hold"':''}><span>${icon(item,22)}</span>${t(item)}${locked?holdOutline:''}</button>`
+    return `<button data-action="${action}" ${item===currentNav?'aria-current="page"':''} class="hold-action" aria-describedby="${locked?'settings-hold':'hold-instructions'}"><span>${icon(item,22)}</span>${t(item)}${holdOutline}</button>`
   }).join('')}</div></nav>
   <span id="settings-hold" hidden>${escape(t('hold'))}</span>
   <span id="hold-instructions" hidden>${escape(t('holdInstructions'))}</span>
@@ -252,7 +252,7 @@ function tick() {
   for (const [key,timer] of Object.entries(data.timers)) {
     if(timer.status==='running' && !remaining(timer)) {
       data.timers[key]=pause(timer)
-      if(view?.key===key && view.reminder && !document.hidden) chime(sound,'timer')
+      if(view?.key===key && view.reminder && !document.hidden) chime(sound,view.kind==='tooth'?'sparkle':'timer')
       changed=true
     }
   }

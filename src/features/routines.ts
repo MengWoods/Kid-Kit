@@ -15,7 +15,7 @@ export const taskArt = (task:Task) => task.image ? `<img class="task-photo" src=
 
 export function routineCard(r:Routine,data:Data,t:T) {
   const stats = routineStats(r,data)
-  return `<button class="routine-card ${r.tone}" data-action="route:routine/${r.id}"><span class="routine-art" aria-hidden="true">${escape(r.icon)}</span><span class="routine-info"><strong>${escape(labelOf(r,t))}</strong><span>${available(r) ? `${stats.done.length} / ${stats.enabled.length} ${t('completed')}` : 'Scheduled for another day'}</span>${progressBar(stats.ratio)}</span><span class="card-next">${icon('next',18)}</span></button>`
+  return `<button class="routine-card ${r.tone} hold-action" aria-describedby="hold-instructions" data-action="route:routine/${r.id}"><span class="routine-art" aria-hidden="true">${escape(r.icon)}</span><span class="routine-info"><strong>${escape(labelOf(r,t))}</strong><span>${available(r) ? `${stats.done.length} / ${stats.enabled.length} ${t('completed')}` : 'Scheduled for another day'}</span>${progressBar(stats.ratio)}</span><span class="card-next">${icon('next',18)}</span>${holdOutline}</button>`
 }
 export function childRoutine(r:Routine,data:Data,t:T,parent:boolean,newlyDone='') {
   const stats = routineStats(r,data)
@@ -24,9 +24,8 @@ export function childRoutine(r:Routine,data:Data,t:T,parent:boolean,newlyDone=''
   const allDone = stats.ratio === 1
   const taskRoute=(task:Task)=>`route:task/${r.id}/${task.id}`
   const pending=stats.pending.map((task,index)=>{
-    const held=task.activity!=='brush'
     const status=activeStatus==='paused'?'pausedStatus':activeStatus==='ready'?'readyStatus':'activeStatus'
-    return `<button class="task-card ${tones[index%tones.length]} ${task.id===active?'active-task':''} ${held?'hold-action':''}" data-action="${escape(held?'finish-card:'+task.id:taskRoute(task))}"${held?' aria-describedby="hold-instructions"':''}><span aria-hidden="true">${taskArt(task)}</span><span class="task-label"><strong>${escape(labelOf(task,t))}</strong>${task.id===active?`<small>${escape(t(status))}</small>`:''}</span>${held?holdOutline:''}</button>`
+    return `<button class="task-card ${tones[index%tones.length]} ${task.id===active?'active-task':''} hold-action" data-action="${escape(task.activity==='brush'?taskRoute(task):'finish-card:'+task.id)}" aria-describedby="hold-instructions"><span aria-hidden="true">${taskArt(task)}</span><span class="task-label"><strong>${escape(labelOf(task,t))}</strong>${task.id===active?`<small>${escape(t(status))}</small>`:''}</span>${holdOutline}</button>`
   }).join('')
   const finished=stats.done.map(task=>`<button class="task-card finished-card hold-action ${task.id===newlyDone?'just-finished':''}" data-action="${escape('undo-task:'+task.id)}" aria-describedby="undo-instructions" aria-label="${escape(labelOf(task,t)+' · '+t('finishedTask'))}"><span class="finished-art" aria-hidden="true">${task.activity==='brush'?toothArt(true):taskArt(task)}</span><strong>${escape(labelOf(task,t))}</strong>${completionSticker()}${holdOutline}</button>`).join('')
   return `<div class="routine-page"><div class="pagehead routine-heading"><div><h1>${escape(labelOf(r,t))}</h1><p>${stats.done.length} / ${stats.enabled.length} ${t('completed')}</p></div>${parent ? button(t('edit'),`route:edit/${r.id}`,'secondary routine-edit') : ''}</div>

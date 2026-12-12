@@ -15,7 +15,7 @@ async function grownUps(page) {
 
 test('complete a routine task, reload, and restore it from the parent record',async ({page})=>{
   await page.goto('/')
-  await page.getByRole('button',{name:/Morning routine/}).click()
+  await confirmHold(page,page.getByRole('button',{name:/Morning routine/}),()=>expect(page.locator('.routine-puzzle')).toBeVisible())
   const task=page.getByRole('button',{name:'Get out of bed',exact:true})
   const progress=page.getByText('1 / 5 tasks done')
   const layout = () => page.locator('.routine-shelf, .routine-puzzle').evaluateAll(elements =>
@@ -52,8 +52,8 @@ test('complete a routine task, reload, and restore it from the parent record',as
 test('timer resumes after reload and expiry still requires confirmation',async ({page})=>{
   await page.clock.install()
   await page.goto('/')
-  await page.getByRole('button',{name:/Morning routine/}).click()
-  await page.getByRole('button',{name:'Brush teeth'}).click()
+  await confirmHold(page,page.getByRole('button',{name:/Morning routine/}),()=>expect(page.locator('.routine-puzzle')).toBeVisible())
+  await confirmHold(page,page.getByRole('button',{name:'Brush teeth',exact:true}),()=>expect(page.locator('.brushing-art')).toBeVisible())
   await confirmHold(page,page.getByRole('button',{name:'Start',exact:true}),
     ()=>expect(page.getByRole('button',{name:'Pause',exact:true})).toBeVisible())
   await page.clock.fastForward(30_000)
@@ -130,6 +130,7 @@ test('dice visibly roll and then settle on a result',async ({page})=>{
   await page.goto('/#tool/dice')
   await page.getByRole('button',{name:'Roll',exact:true}).click()
   await expect(page.locator('.dice-pool')).toHaveAttribute('aria-busy','true')
+  await expect(page.locator('.die-face')).toHaveCount(6)
   await expect(page.locator('.die')).toHaveCSS('animation-name','dice-tumble')
   await page.clock.fastForward(800)
   await expect(page.locator('.dice-pool')).toHaveAttribute('aria-busy','false')
@@ -138,7 +139,7 @@ test('dice visibly roll and then settle on a result',async ({page})=>{
 
 test('a short tap keeps brushing open and a hold completes it and adds a puzzle piece',async ({page})=>{
   await page.goto('/#routine/morning')
-  await page.getByRole('button',{name:'Brush teeth',exact:true}).click()
+  await confirmHold(page,page.getByRole('button',{name:'Brush teeth',exact:true}),()=>expect(page.locator('.brushing-art')).toBeVisible())
   const finish=page.getByRole('button',{name:'I did it!',exact:true})
   await finish.click()
   await expect(finish).toBeVisible()

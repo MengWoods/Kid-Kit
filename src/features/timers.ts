@@ -67,7 +67,8 @@ export function brushingDuration(field:string,seconds:number,allowDefault=false)
 }
 
 export function timerMarkup(view:TimerView,timer:Timer|undefined,t:(key:string)=>string) {
-  const visual = view.kind === 'tooth' ? `<div class="brushing-art" data-running="${timer?.status==='running'}">${toothArt(timer?.status==='ready')}${toothbrush}</div>`
+  const danceDelay=timer?.status==='ready' ? Math.min(0,timer.deadline-Date.now()) : 0
+  const visual = view.kind === 'tooth' ? `<div class="brushing-art" style="--dance-delay:${danceDelay}ms" data-running="${timer?.status==='running'}">${toothArt(timer?.status==='ready')}${toothbrush}</div>`
     : view.kind === 'glass' ? `<svg viewBox="0 0 160 210" class="glass-visual" aria-hidden="true">
     <defs><clipPath id="glass-clip"><path d="M35 26h90c0 47-23 61-42 77 19 16 42 39 42 81H35c0-42 24-65 42-81-18-16-42-30-42-77Z"/></clipPath></defs>
     <path d="M35 26h90c0 47-23 61-42 77 19 16 42 39 42 81H35c0-42 24-65 42-81-18-16-42-30-42-77Z" fill="#fff8e9" stroke="#ac7d60" stroke-width="3"/>
@@ -97,6 +98,7 @@ export function updateTimer(view:TimerView,timer:Timer|undefined,t:(key:string)=
   }
   if(view.kind==='tooth') {
     const tooth=document.querySelector<SVGElement>('.tooth-visual')
+    document.querySelector('.brushing-art')?.setAttribute('data-phase',String(brush.phase))
     tooth?.style.setProperty('--clean',String(ratio))
     tooth?.style.setProperty('--cheer',String(brush.cheer))
     tooth?.style.setProperty('--worried',String(brush.worried))
